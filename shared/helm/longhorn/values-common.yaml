@@ -1,16 +1,6 @@
-# kubeadm taints control planes with NoSchedule. The chart tolerates nothing
-# by default, so Longhorn stays off those nodes until both of these are set:
-# global.tolerations for the manager, UI, and driver, and taintToleration for
-# the instance manager, CSI plugin, and engine image.
-global:
-  tolerations:
-    - key: node-role.kubernetes.io/control-plane
-      operator: Exists
-      effect: NoSchedule
-    - key: node-role.kubernetes.io/master
-      operator: Exists
-      effect: NoSchedule
-
+# Keep Longhorn off kubeadm control planes: do not tolerate the
+# node-role.kubernetes.io/control-plane (or master) NoSchedule taint.
+# Managers, CSI, and instance managers stay on untainted workers only.
 persistence:
   defaultClass: true
   defaultClassReplicaCount: 3
@@ -19,9 +9,10 @@ defaultSettings:
   defaultDataPath: /data/longhorn
   storageMinimalAvailablePercentage: 25
   backupTarget: ""
-  # Empty taint value matches kubeadm (key=:NoSchedule).
-  taintToleration: "node-role.kubernetes.io/control-plane=:NoSchedule;node-role.kubernetes.io/master=:NoSchedule"
+  # Empty = no CP/master toleration (chart/setting default for worker-only).
+  taintToleration: ""
   # Create /data/longhorn only on nodes labeled node.longhorn.io/create-default-disk=true.
+  # Label workers only — never control-plane nodes.
   createDefaultDiskLabeledNodes: true
 # Pin every Longhorn / CSI image to the 1.13.0 chart defaults (no floating tags).
 image:

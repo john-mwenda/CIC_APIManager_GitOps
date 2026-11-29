@@ -22,10 +22,20 @@ They are synced by the Longhorn Argo CD Applications. Sync Longhorn before MinIO
 
 ## Control plane nodes
 
-The chart does not tolerate the kubeadm control-plane taint. `values-common.yaml` adds that toleration for user-deployed pods (`global.tolerations`) and for system-managed pods (`defaultSettings.taintToleration`).
+Longhorn is **worker-only**. `values-common.yaml` does **not** add control-plane/master
+tolerations (`taintToleration: ""`), so managers, CSI plugins, and instance managers
+will not schedule onto kubeadm-tainted control planes.
 
-Disks are created only on nodes labeled `node.longhorn.io/create-default-disk=true`, and only at `/data/longhorn`. Label a control plane after a dedicated disk is mounted there. Leave the label off a node whose only disk also holds etcd.
+Disks are created only on nodes labeled `node.longhorn.io/create-default-disk=true`,
+and only at `/data/longhorn`. Label **workers** that have a dedicated Longhorn disk.
+Do **not** label control-plane nodes (protect etcd / API memory and disk).
 
 ```bash
-kubectl label node <node> node.longhorn.io/create-default-disk=true
+kubectl label node <worker> node.longhorn.io/create-default-disk=true
+# if a CP was labelled earlier:
+kubectl label node <control-plane> node.longhorn.io/create-default-disk-
 ```
+
+After changing an existing cluster that already ran Longhorn on CPs: disable scheduling
+on those Longhorn nodes, evacuate replicas to workers, remove CP disks from the
+`nodes.longhorn.io` CR, then sync this chart so the empty `taintToleration` applies.
