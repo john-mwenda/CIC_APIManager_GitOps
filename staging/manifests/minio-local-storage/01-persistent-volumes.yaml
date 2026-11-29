@@ -1,6 +1,7 @@
-# Replace kubernetes.io/hostname values with the four MinIO worker node names.
+# Topology: 1 control plane + 3 workers (4 Local PVs for MinIO replicas: 4).
 # Each node must have a dedicated SSD mounted at /data/minio (XFS preferred),
-# owned for MinIO UID/GID 1000, and empty before first deploy.
+# owned for MinIO UID/GID 1000, labelled workload.cic.io/minio=true, and empty
+# before first deploy. Replace hostnames if your cluster naming differs.
 # Adjust capacity to the usable size of that filesystem.
 apiVersion: v1
 kind: PersistentVolume
@@ -29,7 +30,7 @@ spec:
             - key: kubernetes.io/hostname
               operator: In
               values:
-                - api-manager-master-01
+                - api-manager-master-03
 ---
 apiVersion: v1
 kind: PersistentVolume
@@ -58,7 +59,7 @@ spec:
             - key: kubernetes.io/hostname
               operator: In
               values:
-                - api-manager-master-02
+                - api-manager-worker-01
 ---
 apiVersion: v1
 kind: PersistentVolume
@@ -87,7 +88,7 @@ spec:
             - key: kubernetes.io/hostname
               operator: In
               values:
-                - api-manager-master-03
+                - api-manager-worker-02
 ---
 apiVersion: v1
 kind: PersistentVolume
@@ -116,62 +117,4 @@ spec:
             - key: kubernetes.io/hostname
               operator: In
               values:
-                - api-manager-master-04
----
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: minio-local-staging-05
-  annotations:
-    argocd.argoproj.io/sync-wave: "-1"
-  labels:
-    app.kubernetes.io/name: minio
-    app.kubernetes.io/component: local-storage
-    environment: staging
-spec:
-  capacity:
-    storage: 100Gi
-  accessModes:
-    - ReadWriteOnce
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: minio-local
-  volumeMode: Filesystem
-  local:
-    path: /data/minio
-  nodeAffinity:
-    required:
-      nodeSelectorTerms:
-        - matchExpressions:
-            - key: kubernetes.io/hostname
-              operator: In
-              values:
-                - api-manager-master-05
----
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: minio-local-staging-06
-  annotations:
-    argocd.argoproj.io/sync-wave: "-1"
-  labels:
-    app.kubernetes.io/name: minio
-    app.kubernetes.io/component: local-storage
-    environment: staging
-spec:
-  capacity:
-    storage: 100Gi
-  accessModes:
-    - ReadWriteOnce
-  persistentVolumeReclaimPolicy: Retain
-  storageClassName: minio-local
-  volumeMode: Filesystem
-  local:
-    path: /data/minio
-  nodeAffinity:
-    required:
-      nodeSelectorTerms:
-        - matchExpressions:
-            - key: kubernetes.io/hostname
-              operator: In
-              values:
-                - api-manager-master-06
+                - api-manager-worker-03

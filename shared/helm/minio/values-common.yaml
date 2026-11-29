@@ -8,7 +8,8 @@ serviceAccount:
   name: minio-sa
 
 mode: distributed
-replicas: 6
+# 4 nodes × 1 drive: one labelled control-plane + three workers.
+replicas: 4
 pools: 1
 drivesPerNode: 1
 
@@ -32,9 +33,10 @@ persistence:
   size: 100Gi
 
 environment:
+  # Minimum erasure set for 4 drives; tolerates loss of 2 nodes/disks.
   MINIO_STORAGE_CLASS_STANDARD: "EC:2"
 
-# Schedule only on nodes labelled for MinIO, including labelled control-plane nodes.
+# Schedule only on nodes labelled for MinIO (1 CP + 3 workers).
 # Example: kubectl label node <node> workload.cic.io/minio=true
 nodeSelector:
   workload.cic.io/minio: "true"
@@ -43,6 +45,7 @@ podDisruptionBudget:
   enabled: true
   maxUnavailable: 1                    # prevents node drains from taking out more than one pod
 
+# Allow the single labelled control-plane node; workers need no taint toleration.
 tolerations:
   - key: node-role.kubernetes.io/control-plane
     operator: Exists
